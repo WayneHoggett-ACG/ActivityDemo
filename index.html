@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Match the model to the prompt</title>
+<title>LLM prompting drag-and-drop activities</title>
 <style>
   :root{
     --bg:#f7f6f2; --surface:#ffffff; --surface-1:#f1efe8;
     --text:#2c2c2a; --text-2:#5f5e5a; --text-muted:#888780;
     --border:#d3d1c7; --border-strong:#b4b2a9;
     --ok-bg:#e1f5ee; --ok:#0f6e56;
-    --no:#a32d2d;
+    --warn:#854f0b;
     --radius:8px;
     --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   }
@@ -20,14 +20,22 @@
       --text:#f1efe8; --text-2:#b4b2a9; --text-muted:#888780;
       --border:#444441; --border-strong:#5f5e5a;
       --ok-bg:#0a3830; --ok:#5dcaa5;
-      --no:#f09595;
+      --warn:#ef9f27;
     }
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.6}
   .page{max-width:720px;margin:0 auto;padding:2rem 1.25rem}
   h1{font-size:22px;font-weight:500;margin:0 0 .35rem}
-  .sub{color:var(--text-2);font-size:15px;margin:0 0 1.5rem}
+  .sub{color:var(--text-2);font-size:15px;margin:0 0 1.25rem}
+
+  .tabs{display:flex;gap:4px;background:var(--surface-1);border-radius:var(--radius);padding:4px;margin-bottom:1.5rem}
+  .tab{flex:1;text-align:center;padding:9px 12px;font-size:14px;font-weight:500;color:var(--text-2);background:transparent;border:none;border-radius:6px;cursor:pointer;font-family:inherit}
+  .tab.active{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+
+  .activity{display:none}
+  .activity.active{display:block}
+
   .pool{display:flex;flex-wrap:wrap;gap:10px;padding:12px;background:var(--surface-1);border-radius:12px;min-height:64px;margin-bottom:1.5rem}
   .chip{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border-strong);border-radius:var(--radius);padding:8px 12px;cursor:grab;touch-action:none;user-select:none;transition:border-color .12s}
   .chip:hover{border-color:var(--text-2)}
@@ -36,21 +44,25 @@
   .chip .ic{width:18px;height:18px;flex:none}
   .chip b{font-weight:500;font-size:14px;display:block}
   .chip small{display:block;color:var(--text-2);font-size:12px}
+
   .prompt{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1rem 1.25rem;margin-bottom:12px}
   .ph{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px}
   .ph .lab{font-size:12px;color:var(--text-muted)}
   .ptext{font-size:15px;margin:0 0 12px}
+  .activity-2 .ptext{font-style:italic;color:var(--text-2)}
   .dropzone{border:1px dashed var(--border-strong);border-radius:var(--radius);padding:10px;min-height:56px;display:flex;align-items:center;gap:10px;transition:background .12s,border-color .12s}
   .dropzone.over{border-color:var(--text-2);background:var(--surface-1)}
   .dropzone .hint{color:var(--text-muted);font-size:13px}
+
   .status{font-size:13px;font-weight:500;display:flex;align-items:center;gap:6px}
-  .status svg{width:15px;height:15px}
+  .status svg{width:15px;height:15px;flex:none}
   .status.ok{color:var(--ok)}
-  .status.no{color:var(--no)}
+  .status.no{color:var(--warn)}
+
   .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:6px}
   .banner{background:var(--ok-bg);color:var(--ok);border-radius:var(--radius);padding:10px 14px;font-size:14px;font-weight:500;display:none;align-items:center;gap:8px}
-  .banner svg{width:16px;height:16px}
-  button.reset{background:transparent;border:1px solid var(--border-strong);border-radius:var(--radius);padding:8px 14px;font-size:14px;color:var(--text);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+  .banner svg{width:16px;height:16px;flex:none}
+  button.reset{background:transparent;border:1px solid var(--border-strong);border-radius:var(--radius);padding:8px 14px;font-size:14px;color:var(--text);cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-family:inherit}
   button.reset:hover{background:var(--surface-1)}
   button.reset svg{width:15px;height:15px}
   .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
@@ -58,67 +70,119 @@
 </head>
 <body>
 <div class="page">
-  <h1>Match the model to the prompt</h1>
-  <p class="sub">Drag each model onto the prompt it fits best. Each drop tells you whether it lands right.</p>
+  <h1>LLM prompting activities</h1>
+  <p class="sub">Two quick drag-and-drop exercises. Switch between them with the tabs.</p>
 
-  <div class="pool" id="pool">
-    <div class="chip" data-tier="small">
-      <span class="dot" style="background:#1D9E75"></span>
-      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#1D9E75" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 4 14h7l-1 7 9-11h-7l1-7z"/></svg>
-      <span><b>Small &amp; fast</b><small>GPT Luna &middot; Claude Haiku</small></span>
+  <div class="tabs" role="tablist">
+    <button class="tab active" data-target="act1" role="tab">1. Match the model</button>
+    <button class="tab" data-target="act2" role="tab">2. Improve the prompt</button>
+  </div>
+
+  <!-- ACTIVITY 1 -->
+  <section class="activity activity-1 active" id="act1" data-ok="Good fit" data-no="Try another">
+    <h2 class="sr-only">Match three language models to the three prompts they best fit.</h2>
+    <p class="sub">Drag each model onto the prompt it fits best.</p>
+    <div class="pool">
+      <div class="chip" data-key="small">
+        <span class="dot" style="background:#1D9E75"></span>
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#1D9E75" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 4 14h7l-1 7 9-11h-7l1-7z"/></svg>
+        <span><b>Small &amp; fast</b><small>GPT Luna &middot; Claude Haiku</small></span>
+      </div>
+      <div class="chip" data-key="medium">
+        <span class="dot" style="background:#378ADD"></span>
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#378ADD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h6M14 6h6M4 12h10M18 12h2M4 18h4M12 18h8"/><circle cx="12" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg>
+        <span><b>Balanced</b><small>GPT Terra &middot; Claude Sonnet</small></span>
+      </div>
+      <div class="chip" data-key="large">
+        <span class="dot" style="background:#7F77DD"></span>
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#7F77DD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3z"/><path d="M15 3a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-3 3"/></svg>
+        <span><b>Most capable</b><small>GPT Sol &middot; Claude Opus</small></span>
+      </div>
     </div>
-    <div class="chip" data-tier="medium">
-      <span class="dot" style="background:#378ADD"></span>
-      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#378ADD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h6M14 6h6M4 12h10M18 12h2M4 18h4M12 18h8"/><circle cx="12" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg>
-      <span><b>Balanced</b><small>GPT Terra &middot; Claude Sonnet</small></span>
+
+    <div class="prompt">
+      <div class="ph"><span class="lab">Prompt 1</span><span class="status"></span></div>
+      <p class="ptext">Tag 500,000 incoming support tickets as billing, technical, or other, as cheaply and quickly as possible.</p>
+      <div class="dropzone" data-answer="small"><span class="hint">Drop a model here</span></div>
     </div>
-    <div class="chip" data-tier="large">
-      <span class="dot" style="background:#7F77DD"></span>
-      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#7F77DD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3z"/><path d="M15 3a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-3 3"/></svg>
-      <span><b>Most capable</b><small>GPT Sol &middot; Claude Opus</small></span>
+    <div class="prompt">
+      <div class="ph"><span class="lab">Prompt 3</span><span class="status"></span></div>
+      <p class="ptext">Review this 40-clause vendor contract, reason through edge cases, and flag every hidden liability risk.</p>
+      <div class="dropzone" data-answer="large"><span class="hint">Drop a model here</span></div>
     </div>
-  </div>
-
-  <div class="prompt">
-    <div class="ph"><span class="lab">Prompt 1</span><span class="status" data-for="small"></span></div>
-    <p class="ptext">Tag 500,000 incoming support tickets as billing, technical, or other, as cheaply and quickly as possible.</p>
-    <div class="dropzone" data-tier="small"><span class="hint">Drop a model here</span></div>
-  </div>
-
-  <div class="prompt">
-    <div class="ph"><span class="lab">Prompt 2</span><span class="status" data-for="medium"></span></div>
-    <p class="ptext">Draft a warm, on-brand email reply to a customer asking how our 30-day return policy works.</p>
-    <div class="dropzone" data-tier="medium"><span class="hint">Drop a model here</span></div>
-  </div>
-
-  <div class="prompt">
-    <div class="ph"><span class="lab">Prompt 3</span><span class="status" data-for="large"></span></div>
-    <p class="ptext">Review this 40-clause vendor contract, reason through edge cases, and flag every hidden liability risk.</p>
-    <div class="dropzone" data-tier="large"><span class="hint">Drop a model here</span></div>
-  </div>
-
-  <div class="bar">
-    <div class="banner" id="banner">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>
-      All three matched. Nicely reasoned.
+    <div class="prompt">
+      <div class="ph"><span class="lab">Prompt 2</span><span class="status"></span></div>
+      <p class="ptext">Draft a warm, on-brand email reply to a customer asking how our 30-day return policy works.</p>
+      <div class="dropzone" data-answer="medium"><span class="hint">Drop a model here</span></div>
     </div>
-    <button class="reset" id="reset">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2"/><path d="M20 4v5h-5M4 20v-5h5"/></svg>
-      Reset
-    </button>
-  </div>
+
+    <div class="bar">
+      <div class="banner">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>
+        All three matched. Nicely reasoned.
+      </div>
+      <button class="reset">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2"/><path d="M20 4v5h-5M4 20v-5h5"/></svg>
+        Reset
+      </button>
+    </div>
+  </section>
+
+  <!-- ACTIVITY 2 -->
+  <section class="activity activity-2" id="act2" data-ok="Biggest improvement" data-no="Helps, but not the most here">
+    <h2 class="sr-only">For each weak prompt, drop the single element that would most improve it.</h2>
+    <p class="sub">Each prompt is well-built except for one missing piece. Drag the element that would improve it the most. Three elements are distractors.</p>
+    <div class="pool">
+      <div class="chip" data-key="role"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-2)"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span><b>Role</b><small>persona, system prompt</small></span></div>
+      <div class="chip" data-key="task"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-2)"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span><b>Task / objective</b><small>instruction, goal, the ask</small></span></div>
+      <div class="chip" data-key="context"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-2)"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span><b>Context</b><small>background, supporting content</small></span></div>
+      <div class="chip" data-key="reference"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-2)"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg><span><b>Reference data</b><small>source, grounding docs</small></span></div>
+      <div class="chip" data-key="constraints"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-2)"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/></svg><span><b>Constraints</b><small>rules, boundaries, negatives</small></span></div>
+      <div class="chip" data-key="format"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-2)"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span><b>Output format</b><small>response structure</small></span></div>
+    </div>
+
+    <div class="prompt">
+      <div class="ph"><span class="lab">Prompt 1</span><span class="status"></span></div>
+      <p class="ptext">"You're a friendly support agent. A customer emailed asking exactly how many days they have to return an opened item and whether they'll get a full refund. Reply in one warm, concise paragraph."</p>
+      <div class="dropzone" data-answer="reference"><span class="hint">Drop the element that helps most</span></div>
+    </div>
+    <div class="prompt">
+      <div class="ph"><span class="lab">Prompt 2</span><span class="status"></span></div>
+      <p class="ptext">"You're an HR analyst. Give my leadership team a balanced set of pros and cons for switching to fully remote work, covering cost, culture, and productivity. I'll paste your answer straight onto a slide, so it needs to read at a glance."</p>
+      <div class="dropzone" data-answer="format"><span class="hint">Drop the element that helps most</span></div>
+    </div>
+    <div class="prompt">
+      <div class="ph"><span class="lab">Prompt 3</span><span class="status"></span></div>
+      <p class="ptext">"Here's my cover letter for a backend engineering role at an early-stage startup. Tell me whether it's strong enough to land an interview, flag the two weakest lines, and suggest sharper replacements as a short bulleted list."</p>
+      <div class="dropzone" data-answer="role"><span class="hint">Drop the element that helps most</span></div>
+    </div>
+
+    <div class="bar">
+      <div class="banner">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>
+        Each prompt now has its biggest fix.
+      </div>
+      <button class="reset">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2"/><path d="M20 4v5h-5M4 20v-5h5"/></svg>
+        Reset
+      </button>
+    </div>
+  </section>
 </div>
 
 <script>
 (function(){
   var CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 6"/></svg>';
-  var CROSS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-  var pool=document.getElementById('pool');
-  var banner=document.getElementById('banner');
-  var zones=Array.prototype.slice.call(document.querySelectorAll('.dropzone'));
+  var ALERT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg>';
+
   var dragging=null,sx=0,sy=0;
 
-  function tgt(el){return el?el.closest('.dropzone, #pool'):null;}
+  document.querySelectorAll('.activity').forEach(function(act){
+    act._chips=Array.prototype.slice.call(act.querySelectorAll('.chip'));
+  });
+
+  function poolOf(chip){return chip.closest('.activity').querySelector('.pool');}
+  function tgt(el){return el?el.closest('.dropzone, .pool'):null;}
 
   function down(e){
     var chip=e.target.closest('.chip');
@@ -133,7 +197,7 @@
     dragging.style.transform='translate('+(e.clientX-sx)+'px,'+(e.clientY-sy)+'px)';
     dragging.style.pointerEvents='none';
     var t=tgt(document.elementFromPoint(e.clientX,e.clientY));
-    zones.forEach(function(z){z.classList.remove('over');});
+    document.querySelectorAll('.dropzone').forEach(function(z){z.classList.remove('over');});
     if(t&&t.classList.contains('dropzone'))t.classList.add('over');
     e.preventDefault();
   }
@@ -141,48 +205,62 @@
     if(!dragging)return;
     var t=tgt(document.elementFromPoint(e.clientX,e.clientY));
     dragging.style.transform='';dragging.style.pointerEvents='';
-    if(t){
-      if(t.classList.contains('dropzone')){
-        var occ=t.querySelector('.chip');
-        if(occ&&occ!==dragging)pool.appendChild(occ);
-        t.appendChild(dragging);
-      }else{pool.appendChild(dragging);}
+    var sameAct=t&&t.closest('.activity')===dragging.closest('.activity');
+    if(t&&t.classList.contains('dropzone')&&sameAct){
+      var occ=t.querySelector('.chip');
+      if(occ&&occ!==dragging)poolOf(dragging).appendChild(occ);
+      t.appendChild(dragging);
+    }else{
+      poolOf(dragging).appendChild(dragging);
     }
-    zones.forEach(function(z){z.classList.remove('over');});
+    document.querySelectorAll('.dropzone').forEach(function(z){z.classList.remove('over');});
     dragging.classList.remove('drag');
     dragging=null;
-    evaluate();
+    evaluateAll();
   }
 
-  function evaluate(){
-    var allGood=true;
-    zones.forEach(function(z){
+  function evaluate(act){
+    var ok=true,filled=true;
+    var okLabel=act.dataset.ok,noLabel=act.dataset.no;
+    act.querySelectorAll('.prompt').forEach(function(p){
+      var z=p.querySelector('.dropzone');
+      var st=p.querySelector('.status');
       var hint=z.querySelector('.hint');
       var chip=z.querySelector('.chip');
       if(hint)hint.style.display=chip?'none':'';
-      var st=document.querySelector('.status[data-for="'+z.dataset.tier+'"]');
-      if(!chip){st.className='status';st.innerHTML='';allGood=false;return;}
-      if(chip.dataset.tier===z.dataset.tier){
-        st.className='status ok';st.innerHTML=CHECK+'Good fit';
-      }else{
-        st.className='status no';st.innerHTML=CROSS+'Try another';
-        allGood=false;
-      }
+      if(!chip){st.className='status';st.innerHTML='';ok=false;filled=false;return;}
+      if(chip.dataset.key===z.dataset.answer){st.className='status ok';st.innerHTML=CHECK+okLabel;}
+      else{st.className='status no';st.innerHTML=ALERT+noLabel;ok=false;}
     });
-    var filled=zones.every(function(z){return z.querySelector('.chip');});
-    banner.style.display=(allGood&&filled)?'flex':'none';
+    var banner=act.querySelector('.banner');
+    banner.style.display=(ok&&filled)?'flex':'none';
   }
+  function evaluateAll(){document.querySelectorAll('.activity').forEach(evaluate);}
 
-  function reset(){
-    document.querySelectorAll('.chip').forEach(function(c){c.style.transform='';pool.appendChild(c);});
-    evaluate();
+  function reset(act){
+    var pool=act.querySelector('.pool');
+    act._chips.forEach(function(c){c.style.transform='';pool.appendChild(c);});
+    evaluate(act);
   }
 
   document.addEventListener('pointerdown',down);
   document.addEventListener('pointermove',move);
   document.addEventListener('pointerup',up);
-  document.getElementById('reset').addEventListener('click',reset);
-  evaluate();
+
+  document.querySelectorAll('.reset').forEach(function(btn){
+    btn.addEventListener('click',function(){reset(btn.closest('.activity'));});
+  });
+
+  document.querySelectorAll('.tab').forEach(function(tab){
+    tab.addEventListener('click',function(){
+      document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});
+      document.querySelectorAll('.activity').forEach(function(a){a.classList.remove('active');});
+      tab.classList.add('active');
+      document.getElementById(tab.dataset.target).classList.add('active');
+    });
+  });
+
+  evaluateAll();
 })();
 </script>
 </body>
